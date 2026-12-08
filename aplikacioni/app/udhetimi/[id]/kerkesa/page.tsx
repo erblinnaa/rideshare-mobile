@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getServerSession } from "next-auth/next";
 import { notFound } from "next/navigation";
 
+import GjendjaLive from "@/components/GjendjaLive";
 import Hyrja from "@/components/Hyrja";
 import { authOptions } from "@/lib/auth";
 import {
@@ -140,8 +141,9 @@ export default async function KerkesaPage({
             <strong>{udhetim.destinacioni}</strong> është ruajtur në Neon.
           </p>
           {m && mesazhet[m] ? <p role="status">{mesazhet[m]}</p> : null}
+          <GjendjaLive udhetimId={id} />
           <p className="simulation-note">
-            Vendet nuk u zvogëluan. Kërkesa nuk u pranua automatikisht.
+            Statusi dhe vendet përditësohen vetë kur shoferi e pranon kërkesën.
           </p>
           <div className="action-row">
             <Link className="button button--primary" href="/kerkesa">

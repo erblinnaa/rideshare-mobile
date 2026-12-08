@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getServerSession } from "next-auth/next";
 
 import AuthVeprimet from "@/components/AuthVeprimet";
+import GjendjaLive from "@/components/GjendjaLive";
 import { authOptions } from "@/lib/auth";
 import { profiliIm } from "@/lib/lejet";
 import { type Profil } from "@/lib/profilet";
@@ -175,6 +176,9 @@ export default async function PanelPage({
                         Ruaj orën
                       </button>
                     </form>
+
+                    <h4>Kërkesat live</h4>
+                    <GjendjaLive udhetimId={udhetim.id} />
                   </article>
                 ))}
               </div>

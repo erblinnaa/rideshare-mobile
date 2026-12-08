@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import type { RezultatiPranimit } from "@/lib/gjendja-tipet";
+import { pranoKerkesenDb } from "@/lib/kerkesat";
 import { ndryshoOren } from "@/lib/lejet";
 
 export async function ruajOren(formData: FormData) {
@@ -23,4 +25,19 @@ export async function ruajOren(formData: FormData) {
   }
 
   redirect(`/panel?m=${mesazh}`);
+}
+
+export async function pranoKerkesen(
+  kerkesaId: string,
+): Promise<RezultatiPranimit> {
+  try {
+    const rezultat = await pranoKerkesenDb(kerkesaId);
+    if (rezultat === "pranuar") {
+      revalidatePath("/");
+      revalidatePath("/panel");
+    }
+    return rezultat;
+  } catch {
+    return "databaza";
+  }
 }

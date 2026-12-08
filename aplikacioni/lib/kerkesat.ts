@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getSql } from "./db";
+import type { RezultatiPranimit } from "./gjendja-tipet";
 import { profiliIm } from "./lejet";
 
 export type StatusiKerkeses =
@@ -136,4 +137,74 @@ export async function lexoKerkesatEMia(): Promise<KerkeseMeUdhetim[]> {
   `;
 
   return rows as KerkeseMeUdhetim[];
+}
+
+// Java 10: shoferi pranon një kërkesë.
+// Statusi dhe vendet ndryshojnë në një deklaratë të vetme SQL (atomike):
+// - kërkesa ndryshon vetëm nëse është ende 'ne_pritje' → pranimi i përsëritur s'bën asgjë;
+// - vendet zbresin vetëm nëse kërkesa sapo u pranua dhe vende > 0;
+// - nëse kërkesa u pranua por vendi nuk u zbrit (gara për vendin e fundit),
+//   1/0 hedh gabim dhe Postgres e kthen mbrapsht gjithë deklaratën.
+export async function pranoKerkesenDb(
+  kerkesaId: string,
+): Promise<RezultatiPranimit> {
+  const profil = await profiliIm();
+  if (!profil) return "hyr";
+  if (profil.roli !== "shofer") return "ndaluar";
+
+  const id = kerkesaId.trim();
+  if (!/^\d+$/.test(id)) return "mungon";
+
+  const sql = getSql();
+  let rows;
+  try {
+    rows = await sql`
+      WITH k AS (
+        UPDATE kerkesat
+        SET status = 'pranuar', updated_at = NOW()
+        WHERE id = ${id}::bigint
+          AND status = 'ne_pritje'
+          AND EXISTS (
+            SELECT 1 FROM udhetimet AS u
+            WHERE u.id = kerkesat.udhetim_id
+              AND u.shofer_id = ${profil.github_id}
+              AND u.vende > 0
+          )
+        RETURNING udhetim_id
+      ),
+      v AS (
+        UPDATE udhetimet
+        SET vende = vende - 1
+        WHERE id IN (SELECT udhetim_id FROM k)
+          AND vende > 0
+        RETURNING vende
+      )
+      SELECT CASE
+        WHEN (SELECT COUNT(*) FROM k) = (SELECT COUNT(*) FROM v)
+          THEN (SELECT COUNT(*) FROM k)::int
+        ELSE 1 / 0
+      END AS pranuar
+    `;
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "22012") {
+      return "pa_vende";
+    }
+    throw error;
+  }
+
+  if (Number(rows[0]?.pranuar) === 1) return "pranuar";
+
+  // Asgjë nuk ndryshoi: shpjego pse.
+  const gjendja = await sql`
+    SELECT k.status, u.shofer_id, u.vende
+    FROM kerkesat AS k
+    INNER JOIN udhetimet AS u ON u.id = k.udhetim_id
+    WHERE k.id = ${id}::bigint
+  `;
+  const g = gjendja[0];
+  if (!g) return "mungon";
+  if (g.shofer_id !== profil.github_id) return "ndaluar";
+  if (g.status === "pranuar") return "tashme_pranuar";
+  if (Number(g.vende) <= 0) return "pa_vende";
+  return "mungon";
 }
