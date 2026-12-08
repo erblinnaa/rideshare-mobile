@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 
 import AuthVeprimet from "./AuthVeprimet";
+import NjoftimetLive from "./NjoftimetLive";
 
 export default async function AuthNav() {
   let session = null;
@@ -19,6 +20,7 @@ export default async function AuthNav() {
       <Link className="brand-link" href="/">
         RideShare
       </Link>
+      {session?.user ? <NjoftimetLive pamja="badge" /> : null}
       <AuthVeprimet user={session?.user ?? null} />
     </nav>
   );

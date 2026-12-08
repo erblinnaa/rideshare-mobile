@@ -142,6 +142,15 @@ export default async function KerkesaPage({
           </p>
           {m && mesazhet[m] ? <p role="status">{mesazhet[m]}</p> : null}
           <GjendjaLive udhetimId={id} />
+          {(kerkesa.status === "refuzuar" || kerkesa.status === "anuluar") &&
+          udhetim.vende > 0 ? (
+            <form action={dergoKerkesen}>
+              <input type="hidden" name="udhetimId" value={udhetim.id} />
+              <button className="button button--secondary" type="submit">
+                Kërko përsëri
+              </button>
+            </form>
+          ) : null}
           <p className="simulation-note">
             Statusi dhe vendet përditësohen vetë kur shoferi e pranon kërkesën.
           </p>

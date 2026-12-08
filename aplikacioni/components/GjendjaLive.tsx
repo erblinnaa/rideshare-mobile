@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
-import { pranoKerkesen } from "@/app/panel/actions";
+import { pranoKerkesen, refuzoKerkesen } from "@/app/panel/actions";
 import type {
   GjendjaUdhetimit,
   RezultatiPranimit,
@@ -29,6 +29,7 @@ const klasat: Record<StatusiLive, string> = {
 
 const mesazhetPranimit: Record<RezultatiPranimit, string> = {
   pranuar: "Kërkesa u pranua. Vendet u përditësuan.",
+  refuzuar: "Kërkesa u refuzua. Udhëtari u njoftua.",
   tashme_pranuar: "Kjo kërkesë është pranuar tashmë. Vendet nuk ndryshuan.",
   pa_vende: "Nuk ka më vende të lira. Kërkesa nuk u pranua.",
   ndaluar: "Nuk ke leje për këtë udhëtim.",
@@ -93,15 +94,18 @@ export default function GjendjaLive({ udhetimId, fillestare = null }: Props) {
       aktiv = false;
       if (timer) clearTimeout(timer);
       kontrolluesi.current?.abort();
+      neLexim.current = false;
       window.removeEventListener("online", neOnline);
       window.removeEventListener("offline", neOffline);
     };
   }, [lexo]);
 
-  function prano(kerkesaId: string) {
+  function pergjigju(kerkesaId: string, pranim: boolean) {
     setMesazh(null);
     startTransition(async () => {
-      const rezultat = await pranoKerkesen(kerkesaId);
+      const rezultat = pranim
+        ? await pranoKerkesen(kerkesaId)
+        : await refuzoKerkesen(kerkesaId);
       setMesazh(mesazhetPranimit[rezultat]);
       await lexo(); // lexim i menjëhershëm, pa pritur 5 sekonda
     });
@@ -157,9 +161,19 @@ export default function GjendjaLive({ udhetimId, fillestare = null }: Props) {
                     type="button"
                     className="button button--primary"
                     disabled={pending || udhetim.vende <= 0}
-                    onClick={() => prano(k.id)}
+                    onClick={() => pergjigju(k.id, true)}
                   >
                     {udhetim.vende <= 0 ? "Pa vende" : "Prano"}
+                  </button>
+                ) : null}{" "}
+                {k.status === "ne_pritje" ? (
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    disabled={pending}
+                    onClick={() => pergjigju(k.id, false)}
+                  >
+                    Refuzo
                   </button>
                 ) : null}
               </li>

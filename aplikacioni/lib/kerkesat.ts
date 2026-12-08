@@ -105,7 +105,6 @@ export async function gjejKerkesenPerUdhetar(
     FROM kerkesat
     WHERE udhetim_id = ${id}
       AND udhetar_id = ${profil.github_id}
-      AND status IN ('ne_pritje', 'pranuar')
     ORDER BY created_at DESC
     LIMIT 1
   `;
@@ -144,7 +143,7 @@ export async function lexoKerkesatEMia(): Promise<KerkeseMeUdhetim[]> {
 // - kërkesa ndryshon vetëm nëse është ende 'ne_pritje' → pranimi i përsëritur s'bën asgjë;
 // - vendet zbresin vetëm nëse kërkesa sapo u pranua dhe vende > 0;
 // - nëse kërkesa u pranua por vendi nuk u zbrit (gara për vendin e fundit),
-//   1/0 hedh gabim dhe Postgres e kthen mbrapsht gjithë deklaratën.
+//   pjesëtimi me 0 hedh gabim dhe Postgres e kthen mbrapsht gjithë deklaratën.
 export async function pranoKerkesenDb(
   kerkesaId: string,
 ): Promise<RezultatiPranimit> {
@@ -170,7 +169,13 @@ export async function pranoKerkesenDb(
               AND u.shofer_id = ${profil.github_id}
               AND u.vende > 0
           )
-        RETURNING udhetim_id
+        RETURNING id, udhetim_id, udhetar_id
+      ),
+      n AS (
+        -- Java 11: njoftimi ruhet në të njëjtën deklaratë (transaksion) me pranimin.
+        INSERT INTO njoftimet (perdorues_id, kerkese_id, lloji)
+        SELECT udhetar_id, id, 'pranuar' FROM k
+        ON CONFLICT (kerkese_id) DO NOTHING
       ),
       v AS (
         UPDATE udhetimet
@@ -182,7 +187,9 @@ export async function pranoKerkesenDb(
       SELECT CASE
         WHEN (SELECT COUNT(*) FROM k) = (SELECT COUNT(*) FROM v)
           THEN (SELECT COUNT(*) FROM k)::int
-        ELSE 1 / 0
+        -- Pjesëtim me 0 vetëm në runtime (k=1, v=0): Postgres e kthen mbrapsht gjithçka.
+        -- "1 / 0" si konstante do të llogaritej gjatë planifikimit dhe do të dështonte gjithmonë.
+        ELSE 1 / (SELECT COUNT(*) FROM v)::int
       END AS pranuar
     `;
   } catch (error) {
@@ -206,5 +213,43 @@ export async function pranoKerkesenDb(
   if (g.shofer_id !== profil.github_id) return "ndaluar";
   if (g.status === "pranuar") return "tashme_pranuar";
   if (Number(g.vende) <= 0) return "pa_vende";
+  return "mungon";
+}
+
+// Java 11: shoferi refuzon një kërkesë në pritje.
+// Statusi dhe njoftimi ruhen në një deklaratë të vetme; refuzimi i përsëritur s'bën asgjë.
+export async function refuzoKerkesenDb(
+  kerkesaId: string,
+): Promise<RezultatiPranimit> {
+  const profil = await profiliIm();
+  if (!profil) return "hyr";
+  if (profil.roli !== "shofer") return "ndaluar";
+
+  const id = kerkesaId.trim();
+  if (!/^\d+$/.test(id)) return "mungon";
+
+  const sql = getSql();
+  const rows = await sql`
+    WITH k AS (
+      UPDATE kerkesat
+      SET status = 'refuzuar', updated_at = NOW()
+      WHERE id = ${id}::bigint
+        AND status = 'ne_pritje'
+        AND EXISTS (
+          SELECT 1 FROM udhetimet AS u
+          WHERE u.id = kerkesat.udhetim_id
+            AND u.shofer_id = ${profil.github_id}
+        )
+      RETURNING id, udhetar_id
+    ),
+    n AS (
+      INSERT INTO njoftimet (perdorues_id, kerkese_id, lloji)
+      SELECT udhetar_id, id, 'refuzuar' FROM k
+      ON CONFLICT (kerkese_id) DO NOTHING
+    )
+    SELECT (SELECT COUNT(*) FROM k)::int AS refuzuar
+  `;
+
+  if (Number(rows[0]?.refuzuar) === 1) return "refuzuar";
   return "mungon";
 }

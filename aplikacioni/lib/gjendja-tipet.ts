@@ -27,6 +27,7 @@ export type GjendjaUdhetimit = {
 
 export type RezultatiPranimit =
   | "pranuar"
+  | "refuzuar"
   | "tashme_pranuar"
   | "pa_vende"
   | "ndaluar"
