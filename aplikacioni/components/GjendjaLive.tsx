@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
-import { pranoKerkesen, refuzoKerkesen } from "@/app/panel/actions";
+import { refuzoKerkesen } from "@/app/panel/actions";
 import type {
   GjendjaUdhetimit,
   RezultatiPranimit,
@@ -36,6 +36,7 @@ const mesazhetPranimit: Record<RezultatiPranimit, string> = {
   hyr: "Hyr në llogari si shofer.",
   mungon: "Kërkesa nuk u gjet.",
   databaza: "Pranimi nuk u ruajt. Provo përsëri.",
+  i_pavlefshem: "ID e kërkesës nuk është valide.",
 };
 
 type Props = {
@@ -103,9 +104,21 @@ export default function GjendjaLive({ udhetimId, fillestare = null }: Props) {
   function pergjigju(kerkesaId: string, pranim: boolean) {
     setMesazh(null);
     startTransition(async () => {
-      const rezultat = pranim
-        ? await pranoKerkesen(kerkesaId)
-        : await refuzoKerkesen(kerkesaId);
+      let rezultat: RezultatiPranimit;
+      if (pranim) {
+        try {
+          const res = await fetch(
+            `/api/kerkesat/${encodeURIComponent(kerkesaId)}/prano`,
+            { method: "POST" },
+          );
+          const data = (await res.json()) as { rezultat: RezultatiPranimit };
+          rezultat = data.rezultat;
+        } catch {
+          rezultat = "databaza";
+        }
+      } else {
+        rezultat = await refuzoKerkesen(kerkesaId);
+      }
       setMesazh(mesazhetPranimit[rezultat]);
       await lexo(); // lexim i menjëhershëm, pa pritur 5 sekonda
     });

@@ -33,4 +33,5 @@ export type RezultatiPranimit =
   | "ndaluar"
   | "hyr"
   | "mungon"
+  | "i_pavlefshem"
   | "databaza";

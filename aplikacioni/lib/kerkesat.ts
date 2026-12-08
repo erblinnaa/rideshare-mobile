@@ -144,15 +144,21 @@ export async function lexoKerkesatEMia(): Promise<KerkeseMeUdhetim[]> {
 // - vendet zbresin vetëm nëse kërkesa sapo u pranua dhe vende > 0;
 // - nëse kërkesa u pranua por vendi nuk u zbrit (gara për vendin e fundit),
 //   pjesëtimi me 0 hedh gabim dhe Postgres e kthen mbrapsht gjithë deklaratën.
+// Java 12: ID e kërkesës duhet të jetë numër pozitiv (BIGINT). Kontrollohet para çdo shkrimi.
+export function eshteIdKerkeseValide(id: unknown): id is string {
+  return typeof id === "string" && /^[1-9]\d{0,17}$/.test(id);
+}
+
 export async function pranoKerkesenDb(
-  kerkesaId: string,
+  kerkesaId: unknown,
 ): Promise<RezultatiPranimit> {
+  // 1) Validimi i input-it para sesionit dhe para databazës.
+  if (!eshteIdKerkeseValide(kerkesaId)) return "i_pavlefshem";
+  const id = kerkesaId;
+
+  // 2) Identiteti vjen vetëm nga sesioni; roli dhe pronari lexohen nga Neon.
   const profil = await profiliIm();
   if (!profil) return "hyr";
-  if (profil.roli !== "shofer") return "ndaluar";
-
-  const id = kerkesaId.trim();
-  if (!/^\d+$/.test(id)) return "mungon";
 
   const sql = getSql();
   let rows;
