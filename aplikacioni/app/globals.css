@@ -671,3 +671,22 @@ h1 {
 .njoftim--palexuar {
   border-left: 4px solid #2563eb;
 }
+
+/* Java 13: objektiva prekjeje ≥ 44px dhe fokus i dukshëm për lidhjet e navigimit.
+   Matja fillestare: "RideShare" dhe "Njoftimet" ishin 24px të larta me outline 0.8px;
+   "Hyr / Paneli im" ishte 38px. */
+.brand-link,
+.njoftimet-link,
+.text-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: 8px;
+}
+
+.brand-link:focus-visible,
+.njoftimet-link:focus-visible {
+  outline: 3px solid rgb(147 180 255);
+  outline-offset: 3px;
+}
