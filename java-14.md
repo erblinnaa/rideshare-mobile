@@ -31,21 +31,26 @@ Rezultati i parë, me PostgreSQL 16 dhe skemën `schema.sql` + `schema-java05/07
 **Gabimi i përkohshëm:** e hoqa përkohësisht kushtin `AND u.shofer_id = ${shoferId}` nga `lib/pranimi.mjs`. Rasti 3 e kapi: pritej `'ndaluar'` (403), por erdhi `'pranuar'`. Pra, Beni mund ta pranonte kërkesën në udhëtimin e Dritonit. Rastet 1 dhe 2 kaluan, sepse aty pranon shoferi i duhur. Pasi e ktheva kushtin, ritestimi dha `3 pass, 0 fail`.
 
 **Kontrolli i versionit para publikimit:** automatik. Në çdo push, GitHub Actions (`Kontrolli i projektit`) bën `npm ci`, krijon një Postgres të përkohshëm me skemën, ekzekuton `npm test` dhe pastaj `npm run build`. Nëse një test dështon, build-i nuk ekzekutohet. Commit-i i kontrolluar shihet te faqja e ekzekutimit. Para publikimit krahasova SHA-në e ekzekutimit të gjelbër me commit-in që shfaq Vercel te Deployments.  
-**Ekzekutimi i CI:** `[lidhja: https://github.com/erblinnaa/rideshare-mobile/actions/runs/...]`
+**Ekzekutimi i CI:** https://github.com/erblinnaa/rideshare-mobile/actions/runs/50168531319: "Kontrolli i projektit" #1, push i `430b889` te `main`, **Success** për 1m 52s (`npm ci`, skema e testeve, `npm test`, `npm run build`).
 
 ## Prova 2 — Demonstrimi publik
 
 **Adresa publike:** https://rideshare-mobile-rho-seven.vercel.app  
-**Commit-i i publikuar:** `430b889` (Vercel → Deployments → Production, "Java 14: testet e pranimit, CI dhe raporti"), i njëjti commit që u testua. Vercel është lidhur me degën `main`, me Root Directory `aplikacioni`. Ndryshoret `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `GITHUB_ID` dhe `GITHUB_SECRET` janë vendosur te Production, dhe GitHub OAuth ka adresën e kthimit të Vercel. Pas publikimit, faqja kryesore i lexoi udhëtimet nga Neon.  
-**Pajisja dhe shfletuesi:** `[p.sh. iPhone 13, Safari]` dhe `[kompjuteri, Chrome në dritare private]`  
-**Koha:** `[data dhe ora]`
+**Commit-i i publikuar:** `430b889` (Vercel → Deployments → Production, "Java 14: testet e pranimit, CI dhe raporti"), i njëjti commit që u testua. Commit-i pasues `6bb5aa9` ("Java 14: raporti i plotë") ndryshoi vetëm `java-14.md`, prandaj kodi i publikuar mbeti ai i testuar. Vercel është lidhur me degën `main`, me Root Directory `aplikacioni`. Ndryshoret `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `GITHUB_ID` dhe `GITHUB_SECRET` janë vendosur te Production, dhe GitHub OAuth ka adresën e kthimit të Vercel. Pas publikimit, faqja kryesore i lexoi udhëtimet nga Neon.  
+**Pajisja dhe shfletuesi:** udhëtari në telefonin tim `[modeli, shfletuesi]`, në skedë private, me një llogari të dytë GitHub. Shoferi në kompjuter (Windows, Chrome), me llogarinë time `erblinnaa`.
+**Koha:** 17.12.2026, rreth 23:37–23:39
 
 **Hapat:**
-1. Në sesionin e parë (udhëtari, roli i Artës) hapa adresën publike, zgjodha udhëtimin me 1 vend dhe kërkova vend. Kërkesa doli "Në pritje".
-2. Në sesionin e dytë (shoferi, roli i Dritonit) hapa Panelin dhe pranova kërkesën.
-3. Rifreskova të dy sesionet.
+1. Për provën u krijua në Neon udhëtimi fiktiv U7, **Gjilan → AAB** (ID `714` në aplikacion), 07:30, me **1 vend të lirë**. Shoferi është llogaria ime.
+2. **Udhëtari (telefoni):** hapa `/udhetimi/714`, u kyça me llogarinë e dytë GitHub dhe kliko **Kërko vend**. Kërkesa doli **"Në pritje"**.
+3. **Shoferi (kompjuteri):** te **Paneli**, te "ID 714: Gjilan → AAB", kërkesa doli **"Në pritje"** me **Vende të lira: 1** → **Prano**.
+4. Rifreskova të dyja pamjet.
 
-**Rezultati pas rifreskimit:** `[p.sh. të dy pamjet treguan kërkesën "Pranuar" dhe 0 vende të lira]`
+**Rezultati pas rifreskimit:**
+- **Shoferi:** "ID 714: Gjilan → AAB · Vende të lira: 0 · [llogaria e dytë] · Pranuar" (lexuar 23:38:40).
+- **Udhëtari:** njoftimi për pranimin erdhi menjëherë në telefon, dhe kërkesa doli **"Pranuar"**.
+
+Të dyja pamjet treguan të njëjtën gjendje: K2 e pranuar dhe 0 vende të lira. Kjo përputhet me rastin 1 të testeve.
 
 ## Prova 3 — Udhëzimet në README
 
@@ -65,4 +70,4 @@ Rezultati i parë, me PostgreSQL 16 dhe skemën `schema.sql` + `schema-java05/07
 
 ## Përdorimi i AI
 
-Claude lexoi detyrën dhe kodin e Java 13, propozoi ndarjen e vendimit te `lib/pranimi.mjs`, shkroi tri testet, klientin SQL të testeve, workflow-in e CI dhe draftin e këtij raporti dhe të README-së. Testet i ekzekutoi me PostgreSQL 16 në mjedisin e vet (3 pass) dhe provoi gabimin e përkohshëm. Unë `[plotëso: p.sh. ekzekutova npm test dhe npm run build në kompjuterin tim, bëra commit dhe push, kontrollova CI-në, publikova në Vercel dhe bëra provën në telefon]`.
+Claude lexoi detyrën dhe kodin e Java 13, propozoi ndarjen e vendimit te `lib/pranimi.mjs`, shkroi tri testet, klientin SQL të testeve, workflow-in e CI dhe draftin e këtij raporti dhe të README-së. Testet i ekzekutoi me PostgreSQL 16 në mjedisin e vet (3 pass) dhe provoi gabimin e përkohshëm. Claude e lidhi projektin me Vercel dhe e pranoi kërkesën nga Paneli në kompjuter, me llogarinë time. Unë ekzekutova `npm ci`, `npm test` dhe `npm run build` në kompjuterin tim, bëra commit dhe push, vendosa vetë sekretet në Vercel (`DATABASE_URL`, `NEXTAUTH_SECRET`, `GITHUB_SECRET`), krijova llogarinë e dytë GitHub dhe bëra kërkesën nga telefoni, ku kontrollova njoftimin dhe statusin "Pranuar".
