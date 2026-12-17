@@ -17,8 +17,8 @@ Shtova edhe:
 **Skedari:** `aplikacioni/tests/pranim.test.mjs`  
 **Komanda:** `cd aplikacioni` → `npm test` (= `node --test "tests/**/*.test.mjs"`)  
 **Databaza e testeve:** `TEST_DATABASE_URL`, e veçantë nga ajo e aplikacionit. Testet refuzojnë të nisen nëse është e njëjtë me `DATABASE_URL`. Çdo ekzekutim krijon të dhënat e veta fiktive me një prapashtesë unike dhe i fshin në fund.  
-**Commit-i i testuar:** `[SHA nga git rev-parse HEAD]`  
-**npm run build:** `[rezultati: Compiled successfully / gabimi]`
+**Commit-i i testuar:** `430b88952ed05d868ccb51f407dd441d1c2c4d1d`  
+**npm run build:** kaloi në kompjuterin tim: `✓ Compiled successfully`, `✓ Finished TypeScript`, 15 rrugë, përfshirë `/api/kerkesat/[id]/prano`. Lokalisht `npm test` dha `# skipped 3`, sepse nuk kam `TEST_DATABASE_URL`.
 
 | Rasti | Gjendja dhe veprimi | Pritshmëria | Rezultati real pas rileximit | Niveli i provës |
 | --- | --- | --- | --- | --- |
@@ -35,8 +35,8 @@ Rezultati i parë, me PostgreSQL 16 dhe skemën `schema.sql` + `schema-java05/07
 
 ## Prova 2 — Demonstrimi publik
 
-**Adresa publike:** `[https://....vercel.app]`  
-**Commit-i i publikuar:** `[SHA që shfaq Vercel te Deployments, i njëjtë me atë të testuar]`  
+**Adresa publike:** https://rideshare-mobile-rho-seven.vercel.app  
+**Commit-i i publikuar:** `430b889` (Vercel → Deployments → Production, "Java 14: testet e pranimit, CI dhe raporti"), i njëjti commit që u testua. Vercel është lidhur me degën `main`, me Root Directory `aplikacioni`. Ndryshoret `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `GITHUB_ID` dhe `GITHUB_SECRET` janë vendosur te Production, dhe GitHub OAuth ka adresën e kthimit të Vercel. Pas publikimit, faqja kryesore i lexoi udhëtimet nga Neon.  
 **Pajisja dhe shfletuesi:** `[p.sh. iPhone 13, Safari]` dhe `[kompjuteri, Chrome në dritare private]`  
 **Koha:** `[data dhe ora]`
 
