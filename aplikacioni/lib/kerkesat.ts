@@ -3,6 +3,7 @@ import "server-only";
 import { getSql } from "./db";
 import type { RezultatiPranimit } from "./gjendja-tipet";
 import { profiliIm } from "./lejet";
+import { eshteIdKerkeseValide, pranoNeDb, type SqlTag } from "./pranimi.mjs";
 
 export type StatusiKerkeses =
   | "ne_pritje"
@@ -139,87 +140,21 @@ export async function lexoKerkesatEMia(): Promise<KerkeseMeUdhetim[]> {
 }
 
 // Java 10: shoferi pranon një kërkesë.
-// Statusi dhe vendet ndryshojnë në një deklaratë të vetme SQL (atomike):
-// - kërkesa ndryshon vetëm nëse është ende 'ne_pritje' → pranimi i përsëritur s'bën asgjë;
-// - vendet zbresin vetëm nëse kërkesa sapo u pranua dhe vende > 0;
-// - nëse kërkesa u pranua por vendi nuk u zbrit (gara për vendin e fundit),
-//   pjesëtimi me 0 hedh gabim dhe Postgres e kthen mbrapsht gjithë deklaratën.
-// Java 12: ID e kërkesës duhet të jetë numër pozitiv (BIGINT). Kontrollohet para çdo shkrimi.
-export function eshteIdKerkeseValide(id: unknown): id is string {
-  return typeof id === "string" && /^[1-9]\d{0,17}$/.test(id);
-}
+// Java 14: vendimi SQL u zhvendos te lib/pranimi.mjs, që testet ta provojnë me databazë reale
+// pa sesion dhe pa Next.js. Këtu mbeten validimi dhe identiteti nga sesioni.
+export { eshteIdKerkeseValide };
 
 export async function pranoKerkesenDb(
   kerkesaId: unknown,
 ): Promise<RezultatiPranimit> {
   // 1) Validimi i input-it para sesionit dhe para databazës.
   if (!eshteIdKerkeseValide(kerkesaId)) return "i_pavlefshem";
-  const id = kerkesaId;
 
   // 2) Identiteti vjen vetëm nga sesioni; roli dhe pronari lexohen nga Neon.
   const profil = await profiliIm();
   if (!profil) return "hyr";
 
-  const sql = getSql();
-  let rows;
-  try {
-    rows = await sql`
-      WITH k AS (
-        UPDATE kerkesat
-        SET status = 'pranuar', updated_at = NOW()
-        WHERE id = ${id}::bigint
-          AND status = 'ne_pritje'
-          AND EXISTS (
-            SELECT 1 FROM udhetimet AS u
-            WHERE u.id = kerkesat.udhetim_id
-              AND u.shofer_id = ${profil.github_id}
-              AND u.vende > 0
-          )
-        RETURNING id, udhetim_id, udhetar_id
-      ),
-      n AS (
-        -- Java 11: njoftimi ruhet në të njëjtën deklaratë (transaksion) me pranimin.
-        INSERT INTO njoftimet (perdorues_id, kerkese_id, lloji)
-        SELECT udhetar_id, id, 'pranuar' FROM k
-        ON CONFLICT (kerkese_id) DO NOTHING
-      ),
-      v AS (
-        UPDATE udhetimet
-        SET vende = vende - 1
-        WHERE id IN (SELECT udhetim_id FROM k)
-          AND vende > 0
-        RETURNING vende
-      )
-      SELECT CASE
-        WHEN (SELECT COUNT(*) FROM k) = (SELECT COUNT(*) FROM v)
-          THEN (SELECT COUNT(*) FROM k)::int
-        -- Pjesëtim me 0 vetëm në runtime (k=1, v=0): Postgres e kthen mbrapsht gjithçka.
-        -- "1 / 0" si konstante do të llogaritej gjatë planifikimit dhe do të dështonte gjithmonë.
-        ELSE 1 / (SELECT COUNT(*) FROM v)::int
-      END AS pranuar
-    `;
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "22012") {
-      return "pa_vende";
-    }
-    throw error;
-  }
-
-  if (Number(rows[0]?.pranuar) === 1) return "pranuar";
-
-  // Asgjë nuk ndryshoi: shpjego pse.
-  const gjendja = await sql`
-    SELECT k.status, u.shofer_id, u.vende
-    FROM kerkesat AS k
-    INNER JOIN udhetimet AS u ON u.id = k.udhetim_id
-    WHERE k.id = ${id}::bigint
-  `;
-  const g = gjendja[0];
-  if (!g) return "mungon";
-  if (g.shofer_id !== profil.github_id) return "ndaluar";
-  if (g.status === "pranuar") return "tashme_pranuar";
-  if (Number(g.vende) <= 0) return "pa_vende";
-  return "mungon";
+  return pranoNeDb(getSql() as unknown as SqlTag, kerkesaId, profil.github_id);
 }
 
 // Java 11: shoferi refuzon një kërkesë në pritje.

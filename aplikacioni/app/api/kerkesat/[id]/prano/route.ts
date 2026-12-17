@@ -2,22 +2,14 @@ import { revalidatePath } from "next/cache";
 
 import type { RezultatiPranimit } from "@/lib/gjendja-tipet";
 import { pranoKerkesenDb } from "@/lib/kerkesat";
+import { KODET_HTTP } from "@/lib/pranimi.mjs";
 
 export const dynamic = "force-dynamic";
 
 // Java 12: endpoint-i i vetëm i pranimit. Klienti dërgon vetëm ID-në e kërkesës;
 // roli, pronari dhe vendet lexohen në server nga sesioni dhe Neon.
-const kodet: Record<RezultatiPranimit, number> = {
-  pranuar: 200,
-  refuzuar: 200,
-  tashme_pranuar: 409,
-  pa_vende: 409,
-  ndaluar: 403,
-  hyr: 401,
-  mungon: 404,
-  i_pavlefshem: 400,
-  databaza: 500,
-};
+// Java 14: kodet HTTP vijnë nga lib/pranimi.mjs, të njëjtat që kontrollojnë testet.
+const kodet = KODET_HTTP;
 
 const mesazhet: Record<RezultatiPranimit, string> = {
   pranuar: "Kërkesa u pranua. Vendet u përditësuan.",

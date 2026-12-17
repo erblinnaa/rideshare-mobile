@@ -1,0 +1,43 @@
+# Java 14: kontrolli automatik i projektit, përshtatur nga ci-shembull.txt.
+# Në çdo push dhe pull request: instalim i pastër, 3 testet e pranimit mbi PostgreSQL me të dhëna
+# fiktive, pastaj build-i. Nëse një test dështon, build-i nuk ekzekutohet.
+# Ky kontroll nuk publikon në Vercel dhe nuk përdor sekrete ose databazën e aplikacionit.
+name: Kontrolli i projektit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  provo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aplikacioni
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: rideshare_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d rideshare_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/rideshare_test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Skema e testeve (vetëm strukturë dhe të dhëna fiktive)
+        run: |
+          for f in schema.sql schema-java05.sql schema-java07.sql schema-java11.sql; do
+            psql "$TEST_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" > /dev/null
+          done
+      - run: npm test
+      - run: npm run build
